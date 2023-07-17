@@ -1,3 +1,17 @@
+- [Contents of services in this repo](#contents-of-services-in-this-repo)
+- [Getting started](#getting-started)
+- [Service Change API](#service-change-api)
+    - [On querying Service Change API](#on-querying-service-change-api)
+    - [Deploying Service Change API with Docker](#deploying-service-change-api-with-docker)
+- [Planning app public transport api](#planning-app-public-transport-api)
+    - [On querying API](#on-querying-api)
+    - [Querying api](#querying-api)
+- [Public Transport batch](#public-transport-batch)
+    - [Docker and Cloud Run](#docker-and-cloud-run)
+- [Walk cycling car batch](#walk-cycling-car-batch)
+    - [Docker and Cloud Run](#docker-and-cloud-run-1)
+- [Read tests cloud run](#read-tests-cloud-run)
+
 
 Code for all rust-side APIs to calculate Connectivity scores and origin-destination (OD) pairs. This is to be queried from a front end or python batch processing.
 
