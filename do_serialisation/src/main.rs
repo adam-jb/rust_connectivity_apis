@@ -19,6 +19,12 @@ fn main() {
 
 pub fn serialise_files(year: i32) {
     let now = Instant::now();
+    
+    serialise_agglomeration_multiplier("sparse_agglom_multipliers_car_1");
+    serialise_agglomeration_multiplier("sparse_agglom_multipliers_cycling");
+    serialise_agglomeration_multiplier("sparse_agglom_multipliers_PT_6am_2022");
+    serialise_agglomeration_multiplier("sparse_agglom_multipliers_walk");
+    println!("Serialised agglomeration multipliers");
 
     serialise_nodes_small_medium_large_count("small_medium_large_subpurpose_destinations_walk");
     serialise_nodes_small_medium_large_count("small_medium_large_subpurpose_destinations_cycling");
@@ -72,6 +78,17 @@ pub fn serialise_files(year: i32) {
     chunk_pt_graphs(year);
 
     println!("File serialisation year {}/tTook {:?}", year, now.elapsed());
+}
+
+fn serialise_agglomeration_multiplier(filename: &str) {
+    let inpath = format!("data/{}.json", filename);
+    let contents = fs_err::read_to_string(&inpath).unwrap();
+    let output: Vec<Vec<Multiplier>> = serde_json::from_str(&contents).unwrap(); // like json.loads()
+
+    let outpath = format!("serialised_data/{}.bin", filename);
+    let file = BufWriter::new(File::create(&outpath).unwrap());
+    bincode::serialize_into(file, &output).unwrap();    // like pickle.dumps()
+    println!("Serialised to {}", outpath);
 }
 
 pub fn serialise_car_nodes_is_closest_to_pt() {

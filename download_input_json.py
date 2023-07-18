@@ -29,6 +29,16 @@ bucket = client.bucket(bucket_name)
 
 
 # Download files from Google Cloud Storage
+
+for file in ['sparse_agglom_multipliers_car_1.json',
+'sparse_agglom_multipliers_cycling.json',
+'sparse_agglom_multipliers_PT_6am_2022.json',
+'sparse_agglom_multipliers_walk.json']:
+    blob = bucket.blob(file)
+    blob.download_to_filename(f"data/{file}")
+print(f'Downloaded sparse_agglom_multipliers for all modes')
+
+
 for trip_start_hour in [1, 7, 10, 16, 19]:
     for file in [
         f'graph_car_{trip_start_hour}.json',

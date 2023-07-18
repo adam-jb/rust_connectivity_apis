@@ -51,8 +51,14 @@ pub fn read_small_medium_large_subpurpose_destinations(mode_chosen: &str) -> Vec
     small_medium_large_subpurpose_destinations
 }
 
+pub fn read_sparse_agglomeration_multipliers(file_name: &str) -> Vec<Vec<Multiplier>> {
+    let sparse_agglomeration_multipliers: Vec<Vec<Multiplier>> =
+        deserialize_bincoded_file(file_name);
+    sparse_agglomeration_multipliers
+}
+
 pub fn read_sparse_node_values_2d_serial(year: i32) -> Vec<Vec<SubpurposeScore>> {
-    let now = Instant::now();
+    let now = Instant::now(); // like time.time(), but object oriented
     let sparse_node_values_2d: Vec<Vec<SubpurposeScore>> =
         deserialize_bincoded_file(&format!("sparse_node_values_6am_{year}_2d"));
     println!("Serial loading took {:?}", now.elapsed());

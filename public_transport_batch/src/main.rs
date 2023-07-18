@@ -8,6 +8,7 @@ use common::floodfill_public_transport_purpose_scores::floodfill_public_transpor
 use common::read_file_funcs::{
     read_files_parallel_excluding_node_values, read_small_files_serial,
     read_sparse_node_values_2d_serial, read_stop_rail_statuses,
+    read_sparse_agglomeration_multipliers,
 };
 use common::structs::{
     Cost, FloodfillOutputOriginDestinationPair, Multiplier, NodeID, NodeRoute, NodeWalk,
@@ -20,6 +21,7 @@ struct AppState {
     graph_routes: TiVec<NodeID, NodeRoute>,
     node_values_2d: TiVec<NodeID, Vec<SubpurposeScore>>,
     stop_rail_statuses: TiVec<NodeID, bool>,
+    sparse_agglomeration_multipliers: TiVec<NodeID, Vec<Multiplier>>,
 }
 
 #[get("/")]
@@ -58,6 +60,7 @@ async fn floodfill_pt(
                 &data.travel_time_relationships_all[time_of_day_ix],
                 &input.destination_nodes,
                 &data.stop_rail_statuses,
+                &data.sparse_agglomeration_multipliers,
             )
         })
         .collect();
@@ -98,6 +101,9 @@ async fn main() -> std::io::Result<()> {
 
     let stop_rail_statuses_input = read_stop_rail_statuses(year);
     let stop_rail_statuses: TiVec<NodeID, bool> = TiVec::from(stop_rail_statuses_input);
+    
+    let sparse_agglomeration_multipliers = read_sparse_agglomeration_multipliers("sparse_agglom_multipliers_PT_6am_2022");
+    let sparse_agglomeration_multipliers: TiVec<NodeID, Vec<Multiplier>> = TiVec::from(sparse_agglomeration_multipliers);
 
     let app_state = web::Data::new(AppState {
         travel_time_relationships_all,
@@ -105,6 +111,7 @@ async fn main() -> std::io::Result<()> {
         graph_routes,
         node_values_2d,
         stop_rail_statuses,
+        sparse_agglomeration_multipliers,
     });
     println!("Starting server");
     // The 500MB warning is wrong, so we 'allow deprecated' to hide it

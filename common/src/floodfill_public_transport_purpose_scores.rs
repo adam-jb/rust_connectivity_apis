@@ -51,6 +51,7 @@ pub fn floodfill_public_transport_purpose_scores(
     travel_time_relationships: &[Multiplier],
     destination_nodes: &Vec<NodeID>,
     stop_rail_statuses: &TiVec<NodeID, bool>,
+    sparse_agglomeration_multipliers: &TiVec<NodeID, Vec<Multiplier>>,
 ) -> FloodfillOutputOriginDestinationPair {
     
     let mut iters: usize = 0;
@@ -76,7 +77,7 @@ pub fn floodfill_public_transport_purpose_scores(
     
     let nodes_reached_sequence: Vec<NodeID> = vec![];  // used when tracing PT nodes reached via driving only
     let nodes_reached_time_travelled: Vec<Cost> = vec![];
-
+    
     // catch where start node is over an hour from centroid
     if seconds_walk_to_start_node >= time_limit {
         let purpose_scores = [Score(0.0); PURPOSES_COUNT];
@@ -112,6 +113,9 @@ pub fn floodfill_public_transport_purpose_scores(
             current.rail_adjusted_cost.0,
             current.node,
         );
+        
+        // TODO add store of agglom and jobs multiplier 
+        // From sparse_agglomeration_multipliers
 
         // Finding adjacent walk nodes
         for edge in &graph_walk[current.node].edges {
