@@ -63,7 +63,6 @@ async fn floodfill_pt(
                 &data.sparse_agglomeration_multipliers,
             )
         })
-        .collect();
 
     println!("Floodfill in {:?}", now.elapsed());
     println!("results len {}", results.len());
