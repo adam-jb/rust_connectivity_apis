@@ -10,6 +10,7 @@ use common::floodfill_public_transport_purpose_scores::floodfill_public_transpor
 use common::read_file_funcs::{
     deserialize_bincoded_file, read_files_extra_parallel_inc_node_values, read_small_files_serial,
     read_stop_rail_statuses, read_small_medium_large_subpurpose_destinations, 
+    read_sparse_agglomeration_multipliers,
 };
 use common::structs::{
     Cost, EdgeRoute, EdgeWalk, FloodfillOutputOriginDestinationPair, Multiplier, NodeID, NodeRoute,
@@ -18,7 +19,6 @@ use common::structs::{
 
 struct AppState {
     travel_time_relationships_all: Vec<Vec<Multiplier>>,
-    small_medium_large_subpurpose_destinations: TiVec<NodeID, Vec<SubpurposeSmallMediumLargeCount>>,
 }
 
 #[get("/")]
@@ -61,6 +61,14 @@ async fn floodfill_pt(data: web::Data<AppState>, input: web::Json<ServiceChangeP
     let graph_walk_og_len = graph_walk.len();
     let graph_routes_og_len = graph_routes.len();
     let node_values_2d_og_len = node_values_2d.len();
+    
+    let small_medium_large_subpurpose_destinations_input = read_small_medium_large_subpurpose_destinations("PT");
+    let small_medium_large_subpurpose_destinations: TiVec<NodeID, Vec<SubpurposeSmallMediumLargeCount>> = TiVec::from(small_medium_large_subpurpose_destinations_input);
+    
+    let mut count_destinations_at_intervals = false;
+    if *&input.count_destinations_at_intervals == 1 {
+        count_destinations_at_intervals = true;
+    }
 
     let time_of_day_ix = get_time_of_day_index(input.trip_start_seconds);
 
@@ -164,6 +172,9 @@ async fn floodfill_pt(data: web::Data<AppState>, input: web::Json<ServiceChangeP
     }
 
     let mut stop_rail_statuses_input = read_stop_rail_statuses(input.year);
+    
+    let sparse_agglomeration_multipliers = read_sparse_agglomeration_multipliers("sparse_agglom_multipliers_PT_6am_2022");
+    let sparse_agglomeration_multipliers: TiVec<NodeID, Vec<Multiplier>> = TiVec::from(sparse_agglomeration_multipliers);
 
     // takes about 8ms to extend with 20_000_000 false values
     // It had a lenght of all route nodes (just under 2m with July 2022 timetables)
@@ -192,9 +203,10 @@ async fn floodfill_pt(data: web::Data<AppState>, input: web::Json<ServiceChangeP
                 &data.travel_time_relationships_all[time_of_day_ix],
                 &input.target_destinations,
                 &stop_rail_statuses,
-                &data.small_medium_large_subpurpose_destinations,
+                &small_medium_large_subpurpose_destinations,
                 count_destinations_at_intervals,
                 &input.original_time_intervals_to_store_destination_counts,
+                &sparse_agglomeration_multipliers,
             )
         })
         .collect();
@@ -281,12 +293,9 @@ async fn main() -> std::io::Result<()> {
         travel_time_relationships_16,
         travel_time_relationships_19,
     ];
-    let small_medium_large_subpurpose_destinations_input = read_small_medium_large_subpurpose_destinations("PT");
-    let small_medium_large_subpurpose_destinations: TiVec<NodeID, Vec<SubpurposeSmallMediumLargeCount>> = TiVec::from(small_medium_large_subpurpose_destinations_input);
     
     let app_state = web::Data::new(AppState {
         travel_time_relationships_all,
-        small_medium_large_subpurpose_destinations,
     });
 
     // The 500MB warning is wrong, the decorator on line below silences it

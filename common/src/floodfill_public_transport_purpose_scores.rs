@@ -1,7 +1,7 @@
 use crate::structs::{
     Cost, FloodfillOutputOriginDestinationPair, Multiplier, NodeID, NodeRoute,
     NodeWalk, Score, SecondsPastMidnight, SubpurposeScore, PURPOSES_COUNT, SUBPURPOSES_COUNT,
-    RAIL_MULTIPLIER,
+    RAIL_MULTIPLIER, SubpurposeSmallMediumLargeCount, multiplier_and_score,
 };
 use crate::floodfill_funcs::{initialise_score_multiplers, initialise_subpurpose_purpose_lookup, calculate_purpose_scores_from_subpurpose_scores, 
     add_to_subpurpose_scores_for_node_reached};
@@ -51,10 +51,19 @@ pub fn floodfill_public_transport_purpose_scores(
     travel_time_relationships: &[Multiplier],
     destination_nodes: &Vec<NodeID>,
     stop_rail_statuses: &TiVec<NodeID, bool>,
+    small_medium_large_subpurpose_destinations: &TiVec<NodeID, Vec<SubpurposeSmallMediumLargeCount>>,
+    count_destinations_at_intervals: bool,
+    original_time_intervals_to_store_destination_counts: &Vec<Cost>,
     sparse_agglomeration_multipliers: &TiVec<NodeID, Vec<Multiplier>>,
 ) -> FloodfillOutputOriginDestinationPair {
     
     let mut iters: usize = 0;
+    
+    // making a copy we can edit            
+    let mut time_intervals_to_store_destination_counts = original_time_intervals_to_store_destination_counts.to_vec();
+    
+    // Make empty vector to store destination counts at the intervals specified in time_intervals_to_store_destination_counts
+    let mut destinations_reached_at_time_intervals = Vec::new();
     
     let mut queue: BinaryHeap<PriorityQueueItem<Cost, NodeID, Cost>> = BinaryHeap::new();
     queue.push( PriorityQueueItem{
@@ -69,6 +78,10 @@ pub fn floodfill_public_transport_purpose_scores(
         target_destinations[*node_id] = true;
     }
     
+    // This stores the total destinations reached, of each subpurpose and size banding
+    let number_of_size_bands = 3; // set to 3 because 3 size bands: small, medium, large
+    let mut destination_counts_small_medium_large: Vec<Vec<Score>> = vec![vec![Score(0.0); number_of_size_bands]; SUBPURPOSES_COUNT];
+    
     let mut subpurpose_scores = [Score(0.0); SUBPURPOSES_COUNT];
     let subpurpose_purpose_lookup = initialise_subpurpose_purpose_lookup();
     let score_multipliers = initialise_score_multiplers("bus");
@@ -77,6 +90,9 @@ pub fn floodfill_public_transport_purpose_scores(
     
     let nodes_reached_sequence: Vec<NodeID> = vec![];  // used when tracing PT nodes reached via driving only
     let nodes_reached_time_travelled: Vec<Cost> = vec![];
+    
+    // scores are used to weight the agglomeration multipliers, to get us a final multiplier
+    let mut agglom_multipliers_scores_reached = Vec::new(); // vec<multiplier_and_score>
     
     // catch where start node is over an hour from centroid
     if seconds_walk_to_start_node >= time_limit {
@@ -90,6 +106,7 @@ pub fn floodfill_public_transport_purpose_scores(
             nodes_reached_sequence,
             nodes_reached_time_travelled,
             final_cost: seconds_walk_to_start_node,
+            destinations_reached_at_time_intervals,
         };
     }
 
@@ -104,7 +121,8 @@ pub fn floodfill_public_transport_purpose_scores(
             od_pairs_found.push([current.cost.0,current.node.0]);
         }
         
-        // get scores
+        // get scores: store previous_jobs_score as easiest way to calculate difference for this job
+        let previous_jobs_score = subpurpose_scores[3];
         add_to_subpurpose_scores_for_node_reached(
             &mut subpurpose_scores, 
             &node_values_2d,
@@ -114,8 +132,37 @@ pub fn floodfill_public_transport_purpose_scores(
             current.node,
         );
         
-        // TODO add store of agglom and jobs multiplier 
-        // From sparse_agglomeration_multipliers
+        // store jobs score
+        let score_one_job = subpurpose_scores[3] - previous_jobs_score;
+        if score_one_job > Score(0.0) {
+            let multiplier = sparse_agglomeration_multipliers[current.node][0];
+            agglom_multipliers_scores_reached.push(multiplier_and_score{
+                score_one_job,
+                multiplier,
+            })
+        }
+        
+        // Only bother counting destinations if the API payload requested it
+        if count_destinations_at_intervals {
+        
+            // add to our destinations counter for each subpurpose        
+            for destination in &small_medium_large_subpurpose_destinations[current.node] {
+                destination_counts_small_medium_large[destination.subpurpose_ix][0] += destination.small_destinations_count;
+                destination_counts_small_medium_large[destination.subpurpose_ix][1] += destination.medium_destinations_count;
+                destination_counts_small_medium_large[destination.subpurpose_ix][2] += destination.large_destinations_count;
+            }
+
+            // Push when a threshold is crossed in distance travelled, based on current.cost
+            // And remove the threshold from time_intervals_to_store_destination_counts, as we have reached it
+            if time_intervals_to_store_destination_counts.len() > 0 {
+                if current.cost >= time_intervals_to_store_destination_counts[0] {
+
+                    destinations_reached_at_time_intervals.push(destination_counts_small_medium_large.to_vec());
+                    time_intervals_to_store_destination_counts.remove(0);
+                }
+            }
+        }
+        
 
         // Finding adjacent walk nodes
         for edge in &graph_walk[current.node].edges {
@@ -156,11 +203,26 @@ pub fn floodfill_public_transport_purpose_scores(
     }
     
     // get purpose level scores
-    let purpose_scores = calculate_purpose_scores_from_subpurpose_scores(
+    let mut purpose_scores = calculate_purpose_scores_from_subpurpose_scores(
         &subpurpose_scores,
         &subpurpose_purpose_lookup,
         &score_multipliers,
     );
+    
+    // Calculate agglomeration multiplier as the weighted average of agglom_multipliers_scores_reached
+    // So more weight goes to locations which are larger and/or closer to the origin node
+    let mut total_score = Score(0.0);
+    let mut total_multiplier = Multiplier(0.0);
+    for mult_score in agglom_multipliers_scores_reached {
+        total_score += mult_score.score_one_job;
+        total_multiplier += (mult_score.multiplier.multiply(mult_score.score_one_job));
+    }
+    let agglomeration_multiplier = total_multiplier.divide(total_score);
+    
+    // rescale jobs score by this
+    let business_purpose_ix = subpurpose_purpose_lookup[3];
+    purpose_scores[business_purpose_ix] = purpose_scores[business_purpose_ix].multiply(agglomeration_multiplier);
+    
     
     FloodfillOutputOriginDestinationPair {
         start_node_id,
@@ -171,6 +233,7 @@ pub fn floodfill_public_transport_purpose_scores(
         nodes_reached_sequence,
         nodes_reached_time_travelled,
         final_cost: time_limit,
+        destinations_reached_at_time_intervals,
     }
 }
 

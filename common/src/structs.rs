@@ -126,6 +126,22 @@ impl From<SecondsPastMidnight> for Cost {
 #[derive(Serialize, Deserialize, Clone, Copy)]
 pub struct Multiplier(pub f64);
 
+impl Multiplier {
+    pub fn divide(&self, score: Score) -> Multiplier {
+        Multiplier(self.0 / score.0)
+    }
+    
+    pub fn multiply(&self, score: Score) -> Multiplier {
+        Multiplier(self.0 * score.0)
+    }
+}
+
+impl AddAssign for Multiplier {
+    fn add_assign(&mut self, other: Self) {
+        self.0 += other.0;
+    }
+}
+
 #[derive(Serialize, Deserialize, PartialEq, PartialOrd, Clone, Copy, Debug, From, Into)]
 pub struct Score(pub f64);
 
@@ -151,6 +167,14 @@ impl SubAssign for Score {
         self.0 -= other.0;
     }
 }
+
+impl Sub for Score {
+    type Output = Self;
+    fn sub(self, other: Self) -> Self::Output {
+        Score(self.0 - other.0)
+    }
+}
+
 /* the above allows '-=' operations across Score types
 s1 = Score(3)
 s2 = Score(4)
@@ -274,6 +298,12 @@ pub struct PreviousIterAndCurrentNodeId {
     pub previous_iter: usize,
     pub current_node_id: NodeID,
     pub time_travelled: Cost,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy)]
+pub struct multiplier_and_score {
+    pub score_one_job: Score,
+    pub multiplier: Multiplier,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
