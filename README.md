@@ -180,6 +180,8 @@ wget -O- --post-data='{"start_nodes_user_input": [5850631], "init_travel_times_u
 
 ### Docker and Cloud Run
 
+`cargo run --release --bin public_transport_batch`
+
 To deploy with Cloud Run do the below, then use Cloud Run UI in GCP to deploy
 
 ```
