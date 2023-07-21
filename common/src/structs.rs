@@ -301,7 +301,7 @@ pub struct PreviousIterAndCurrentNodeId {
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy)]
-pub struct multiplier_and_score {
+pub struct MultiplierAndScore {
     pub score_one_job: Score,
     pub multiplier: Multiplier,
 }

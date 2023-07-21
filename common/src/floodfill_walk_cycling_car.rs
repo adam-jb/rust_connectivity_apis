@@ -3,7 +3,7 @@ use std::collections::{HashSet, HashMap};
 use std::cmp::Ordering;
 use typed_index_collections::TiVec;
 
-use crate::structs::{Cost, NodeID, Angle, LinkID,Score, Multiplier, NodeWalkCyclingCar, FloodfillOutputOriginDestinationPairWalkCyclingCar, SubpurposeScore, PURPOSES_COUNT, SUBPURPOSES_COUNT, PreviousIterAndCurrentNodeId, SubpurposeSmallMediumLargeCount};
+use crate::structs::{Cost, NodeID, Angle, LinkID,Score, Multiplier, NodeWalkCyclingCar, FloodfillOutputOriginDestinationPairWalkCyclingCar, SubpurposeScore, PURPOSES_COUNT, SUBPURPOSES_COUNT, SubpurposeSmallMediumLargeCount};
 use crate::floodfill_funcs::{initialise_score_multiplers, initialise_subpurpose_purpose_lookup, calculate_purpose_scores_from_subpurpose_scores, add_to_subpurpose_scores_for_node_reached, get_cost_of_turn};
 
 
@@ -74,7 +74,7 @@ pub fn floodfill_walk_cycling_car(
     let score_multipliers = initialise_score_multiplers(&mode);
     
     // to debug route creator for optimiser: add set of NodeIDs visited, to ensure no NodeIDs are visited more than once
-    let mut nodes_visited_in_sequence = Vec::new();
+    let nodes_visited_in_sequence = Vec::new();
                 
     let mut queue: BinaryHeap<PriorityQueueItem<Cost, NodeID, Angle, LinkID, usize, NodeID, Vec<NodeID>>> = BinaryHeap::new();
     queue.push(PriorityQueueItem {
@@ -105,7 +105,7 @@ pub fn floodfill_walk_cycling_car(
     
     // These are only populated if seconds_reclaimed_when_pt_stop_reached is true; otherwise they are returned to the user as empty
     let mut nodes_reached_sequence: Vec<NodeID> = vec![];
-    let mut nodes_reached_time_travelled: Vec<Cost> = vec![];
+    //let mut nodes_reached_time_travelled: Vec<Cost> = vec![]; //unused
                 
     // This stores the total destinations reached, of each subpurpose and size banding
     let number_of_size_bands = 3; // set to 3 because 3 size bands: small, medium, large

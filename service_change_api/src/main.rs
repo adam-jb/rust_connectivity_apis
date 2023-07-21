@@ -65,11 +65,6 @@ async fn floodfill_pt(data: web::Data<AppState>, input: web::Json<ServiceChangeP
     let small_medium_large_subpurpose_destinations_input = read_small_medium_large_subpurpose_destinations("PT");
     let small_medium_large_subpurpose_destinations: TiVec<NodeID, Vec<SubpurposeSmallMediumLargeCount>> = TiVec::from(small_medium_large_subpurpose_destinations_input);
     
-    let mut count_destinations_at_intervals = false;
-    if *&input.count_destinations_at_intervals == 1 {
-        count_destinations_at_intervals = true;
-    }
-
     let time_of_day_ix = get_time_of_day_index(input.trip_start_seconds);
 
     // Make new routes nodes, and walking links from those nodes to new nodes

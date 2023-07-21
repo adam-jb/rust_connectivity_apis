@@ -7,9 +7,8 @@ use crate::structs::{Multiplier, NodeRoute, NodeWalk, SubpurposeScore, NodeWalkC
 
 pub fn read_files_serial_walk_cycling_car(mode: &String, time_of_day: usize) -> (Vec<Multiplier>, Vec<Vec<SubpurposeScore>>, Vec<NodeWalkCyclingCar>) {
 
-    let mut travel_time_relationships: Vec<Multiplier> = Vec::new();
-    let mut graph: Vec<NodeWalkCyclingCar> = Vec::new();
-    let mut sparse_node_values: Vec<Vec<SubpurposeScore>> = Vec::new();
+    let graph: Vec<NodeWalkCyclingCar>;
+    let sparse_node_values: Vec<Vec<SubpurposeScore>>;
     
     if mode == "car" {
         graph = deserialize_bincoded_file(&format!("graph_{}_{}", &mode, time_of_day));
@@ -21,7 +20,7 @@ pub fn read_files_serial_walk_cycling_car(mode: &String, time_of_day: usize) -> 
         sparse_node_values = deserialize_bincoded_file(&format!("sparse_node_values_{}", &mode));    
     }
     
-    travel_time_relationships = deserialize_bincoded_file(&format!("{}_travel_time_relationships_{}", mode, time_of_day));
+    let travel_time_relationships: Vec<Multiplier> = deserialize_bincoded_file(&format!("{}_travel_time_relationships_{}", mode, time_of_day));
     
     (
         travel_time_relationships,

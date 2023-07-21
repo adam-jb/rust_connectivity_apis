@@ -1,7 +1,7 @@
 use crate::structs::{
     Cost, FloodfillOutputOriginDestinationPair, Multiplier, NodeID, NodeRoute,
     NodeWalk, Score, SecondsPastMidnight, SubpurposeScore, PURPOSES_COUNT, SUBPURPOSES_COUNT,
-    RAIL_MULTIPLIER, SubpurposeSmallMediumLargeCount, multiplier_and_score,
+    RAIL_MULTIPLIER, SubpurposeSmallMediumLargeCount, MultiplierAndScore,
 };
 use crate::floodfill_funcs::{initialise_score_multiplers, initialise_subpurpose_purpose_lookup, calculate_purpose_scores_from_subpurpose_scores, 
     add_to_subpurpose_scores_for_node_reached};
@@ -92,7 +92,7 @@ pub fn floodfill_public_transport_purpose_scores(
     let nodes_reached_time_travelled: Vec<Cost> = vec![];
     
     // scores are used to weight the agglomeration multipliers, to get us a final multiplier
-    let mut agglom_multipliers_scores_reached = Vec::new(); // vec<multiplier_and_score>
+    let mut agglom_multipliers_scores_reached = Vec::new(); // vec<MultiplierAndScore>
     
     // catch where start node is over an hour from centroid
     if seconds_walk_to_start_node >= time_limit {
@@ -136,7 +136,7 @@ pub fn floodfill_public_transport_purpose_scores(
         let score_one_job = subpurpose_scores[3] - previous_jobs_score;
         if score_one_job > Score(0.0) {
             let multiplier = sparse_agglomeration_multipliers[current.node][0];
-            agglom_multipliers_scores_reached.push(multiplier_and_score{
+            agglom_multipliers_scores_reached.push(MultiplierAndScore{
                 score_one_job,
                 multiplier,
             })
@@ -215,7 +215,7 @@ pub fn floodfill_public_transport_purpose_scores(
     let mut total_multiplier = Multiplier(0.0);
     for mult_score in agglom_multipliers_scores_reached {
         total_score += mult_score.score_one_job;
-        total_multiplier += (mult_score.multiplier.multiply(mult_score.score_one_job));
+        total_multiplier += mult_score.multiplier.multiply(mult_score.score_one_job);
     }
     let agglomeration_multiplier = total_multiplier.divide(total_score);
     
