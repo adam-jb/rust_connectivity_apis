@@ -226,12 +226,16 @@ pub fn floodfill_public_transport_purpose_scores(
         // rescale jobs score by this
         let business_purpose_ix = subpurpose_purpose_lookup[3];
         purpose_scores[business_purpose_ix] = purpose_scores[business_purpose_ix].multiply(agglomeration_multiplier);
+        
+        // FOR DEBUG ONLY: to understand relationship between jobs reached, agglomeration multipliers and scores
+        // println!("agglomeration_multiplier:{:?}\t{:?}\t{:?}", agglomeration_multiplier.0, destinations_reached_at_time_intervals[4][3], purpose_scores);
     } 
     // Capture what happens if no jobs have been found. Use if/else so we don't divide or multiply by zeroes
     else {
         let business_purpose_ix = subpurpose_purpose_lookup[3];
         purpose_scores[business_purpose_ix] = Score(0.0);
     }
+    
     
     FloodfillOutputOriginDestinationPair {
         start_node_id,
