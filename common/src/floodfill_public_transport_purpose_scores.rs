@@ -63,6 +63,9 @@ pub fn floodfill_public_transport_purpose_scores(
     let mut time_intervals_to_store_destination_counts = original_time_intervals_to_store_destination_counts.to_vec();
     
     // Make empty vector to store destination counts at the intervals specified in time_intervals_to_store_destination_counts
+    // This is pushed to whenever the simulation passes one of the thresholds specified in 'original_time_intervals_to_store_destination_counts'
+    // so if the simulation ends before the threshold is reached (ie, the heap runs out of things to reach in the time_limit), it will
+    // be shorter than expected, appearing as null values
     let mut destinations_reached_at_time_intervals = Vec::new();
     
     let mut queue: BinaryHeap<PriorityQueueItem<Cost, NodeID, Cost>> = BinaryHeap::new();
@@ -213,16 +216,22 @@ pub fn floodfill_public_transport_purpose_scores(
     // So more weight goes to locations which are larger and/or closer to the origin node
     let mut total_score = Score(0.0);
     let mut total_multiplier = Multiplier(0.0);
-    for mult_score in agglom_multipliers_scores_reached {
-        total_score += mult_score.score_one_job;
-        total_multiplier += mult_score.multiplier.multiply(mult_score.score_one_job);
+    if agglom_multipliers_scores_reached.len() > 1 {
+        for mult_score in agglom_multipliers_scores_reached {
+            total_score += mult_score.score_one_job;
+            total_multiplier += mult_score.multiplier.multiply(mult_score.score_one_job);
+        }
+        let agglomeration_multiplier = total_multiplier.divide(total_score);
+
+        // rescale jobs score by this
+        let business_purpose_ix = subpurpose_purpose_lookup[3];
+        purpose_scores[business_purpose_ix] = purpose_scores[business_purpose_ix].multiply(agglomeration_multiplier);
+    } 
+    // Capture what happens if no jobs have been found. Use if/else so we don't divide or multiply by zeroes
+    else {
+        let business_purpose_ix = subpurpose_purpose_lookup[3];
+        purpose_scores[business_purpose_ix] = Score(0.0);
     }
-    let agglomeration_multiplier = total_multiplier.divide(total_score);
-    
-    // rescale jobs score by this
-    let business_purpose_ix = subpurpose_purpose_lookup[3];
-    purpose_scores[business_purpose_ix] = purpose_scores[business_purpose_ix].multiply(agglomeration_multiplier);
-    
     
     FloodfillOutputOriginDestinationPair {
         start_node_id,
