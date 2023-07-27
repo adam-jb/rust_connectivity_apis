@@ -28,7 +28,7 @@ impl<K: Ord, V: Ord, R: Ord> PartialOrd for PriorityQueueItem<K, V, R> {
 
 impl<K: Ord, V: Ord, R: Ord> Ord for PriorityQueueItem<K, V, R> {
     fn cmp(&self, other: &Self) -> Ordering {
-        let ord = other.cost.cmp(&self.cost);
+        let ord = other.rail_adjusted_cost.cmp(&self.rail_adjusted_cost);
         if ord != Ordering::Equal {
             return ord;
         }

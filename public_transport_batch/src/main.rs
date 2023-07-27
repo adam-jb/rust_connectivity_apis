@@ -47,7 +47,7 @@ async fn floodfill_pt(
     if *&input.count_destinations_at_intervals == 1 {
         count_destinations_at_intervals = true;
     }
-
+    
     let now = Instant::now();
     let indices = (0..input.start_nodes.len()).collect::<Vec<_>>();
 

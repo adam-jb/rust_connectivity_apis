@@ -32,7 +32,7 @@ impl<K: Ord, V: Ord, R: Ord, NT: Ord, IT: Ord, NM: Ord> PartialOrd for PriorityQ
 impl<K: Ord, V: Ord, R: Ord, NT: Ord, IT: Ord, NM: Ord> Ord for PriorityQueueItem<K, V, R, NT, IT, NM> {
     fn cmp(&self, other: &Self) -> Ordering {
         // let ord = self.cost.cmp(&other.cost);    // subing this line for the line below reverses the ordering by cost so highest come first
-        let ord = other.cost.cmp(&self.cost);
+        let ord = other.rail_adjusted_cost.cmp(&self.rail_adjusted_cost);
         if ord != Ordering::Equal {
             return ord;
         }
