@@ -182,6 +182,8 @@ wget -O- --post-data='{"start_nodes_user_input": [5850631], "init_travel_times_u
 
 `cargo run --release --bin public_transport_batch`
 
+This is hard coded to run on the 2022 public transport network. To run on other years, change the value of 'year' in public_transport_batch/src/main.rs
+
 To deploy with Cloud Run do the below, then use Cloud Run UI in GCP to deploy
 
 ```

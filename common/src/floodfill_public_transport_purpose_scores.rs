@@ -225,6 +225,8 @@ pub fn floodfill_public_transport_purpose_scores(
 
         // rescale jobs score by this
         let business_purpose_ix = subpurpose_purpose_lookup[3];
+
+        // !! TO_REMOVE_AGGLOM To not apply the agglomeration element of the formula, simply comment out the line below. This will prevent the line from being applied
         purpose_scores[business_purpose_ix] = purpose_scores[business_purpose_ix].multiply(agglomeration_multiplier);
         
         // FOR DEBUG ONLY: to understand relationship between jobs reached, agglomeration multipliers and scores
